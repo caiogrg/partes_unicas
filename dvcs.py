@@ -1,9 +1,9 @@
 # -*- coding: latin-1 -*-
-# Reimplementa algumas funções do tradutor para serem mais flexíveis
+# Reimplementa algumas funï¿½ï¿½es do tradutor para serem mais flexï¿½veis
 import _dvcs
 import functools
 def _qualquer_valor(funcao):
-    """Um decorador que possibilita passar quase qualquer valor para uma função."""
+    """Um decorador que possibilita passar quase qualquer valor para uma funï¿½ï¿½o."""
     @functools.wraps(funcao)
     def f(valor=None):
         if valor is None:
@@ -90,5 +90,5 @@ def dvcsExecutaScript(nomeArq, funcao_externa=None):
 
 from _dvcs import *
 
-# Gustavo: proporcionar um atalho da função clrScr para clrscr
+# Gustavo: proporcionar um atalho da funï¿½ï¿½o clrScr para clrscr
 clrscr = clrScr
