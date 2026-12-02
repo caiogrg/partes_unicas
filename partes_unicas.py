@@ -1,9 +1,26 @@
 ﻿"""Módulo principal do jogo, incluindo funções auxiliares e o loop principal do programa."""
 
-import sv, API, menus, numeros, palavras, letras, monta, livre, monta_livre
+import sv, API, menus, letras, livre
 
-versao = "1.0"
-JOGOS_COM_PERFIL = {"n": ("numeros", numeros.Perfil), "p": ("palavras", API.Perfil), "l": ("letras", API.Perfil), "m": ("monta", monta.Perfil)}  # jogo -> (chave no perfil, classe do perfil)
+# --- jogos opcionais: ficam fora da versão pública, e o lançador funciona sem eles ---
+def faltou(erro, nome):
+    """Aceita a falta do próprio módulo; se faltar outro que ele importa, é erro de verdade e segue."""
+    if erro.name != nome: raise erro
+# os imports ficam escritos um a um (e não por importlib) para o PyInstaller encontrá-los
+try: import numeros
+except ModuleNotFoundError as erro: faltou(erro, "numeros"); numeros = None
+try: import palavras
+except ModuleNotFoundError as erro: faltou(erro, "palavras"); palavras = None
+try: import monta, monta_livre
+except ModuleNotFoundError as erro: faltou(erro, "monta") if erro.name == "monta" else faltou(erro, "monta_livre"); monta = monta_livre = None
+
+versao = "1.1"
+JOGOS = {"n": numeros, "p": palavras, "l": letras, "m": monta}  # jogo -> módulo (None se não faz parte desta versão)
+JOGOS_COM_PERFIL = {}  # jogo -> (chave no perfil, classe do perfil), só dos jogos presentes
+if numeros: JOGOS_COM_PERFIL["n"] = ("numeros", numeros.Perfil)
+if palavras: JOGOS_COM_PERFIL["p"] = ("palavras", API.Perfil)
+JOGOS_COM_PERFIL["l"] = ("letras", API.Perfil)
+if monta: JOGOS_COM_PERFIL["m"] = ("monta", monta.Perfil)
 
 def perfil(qual):
     """Consulta (e permite alterar) o perfil do jogador no jogo."""
@@ -135,6 +152,9 @@ while True:
         elif opcao == 3: resposta = "l"
         elif opcao == 4: resposta = "m"
         elif opcao == 5: API.desiste()
+    if JOGOS.get(resposta, letras) is None:
+        sv.escreve("Este jogo não faz parte desta versão.")
+        continue
     try:
         inicia(resposta)
     except NotImplementedError:

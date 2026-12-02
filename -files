@@ -1,0 +1,30 @@
+[33mcommit 9e166fbba1a3bb9a05d7d0a51ca01c870164468c[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Merge: ec36e0b 920aaef
+Author: caiogrg <caiogustavo@professor.educacao.sp.gov.br>
+Date:   Wed Dec 2 02:24:23 2026 -0300
+
+    Merge origin/main into master
+
+[33mcommit 920aaeff1eb5e4883e06485e7ec63baf1d28ef93[m
+Author: caiogrg <caiogustavo@professor.educacao.sp.gov.br>
+Date:   Wed Dec 2 04:44:33 2026 +0000
+
+    Reorganiza repositório e integra biblioteca SV
+
+[33mcommit ec36e0be8a45a35e38d45a1bd20c380e2463d5a0[m
+Author: caiogrg <caiogustavo@professor.educacao.sp.gov.br>
+Date:   Tue Dec 1 23:22:12 2026 -0300
+
+    Versão 1.1 do partes Únicas
+
+[33mcommit 080f1ecdf56cfb1dfa6b4ba82bae91f918346ffb[m[33m ([m[1;33mtag: [m[1;33mJogos[m[33m, [m[1;33mtag: [m[1;33m1.0.2[m[33m, [m[1;33mtag: [m[1;33m1.0.1[m[33m, [m[1;33mtag: [m[1;33m1.0.0[m[33m)[m
+Author: caiogrg <caiogustavo@professor.educacao.sp.gov.br>
+Date:   Wed Nov 18 23:13:43 2026 -0300
+
+    API.py
+
+[33mcommit 3356d5725f973a925bf2a6cf0df9b33cfc426514[m
+Author: caiogrg <caiogustavo@professor.educacao.sp.gov.br>
+Date:   Wed Nov 18 21:26:00 2026 -0300
+
+    Initial commit

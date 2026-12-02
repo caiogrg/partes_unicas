@@ -1,6 +1,6 @@
-# Partes Únicas: API e Letras Únicas
+# Partes Únicos: API e Letras Únicos
 
-Sistema de jogos de reconstrução de dados (letras, palavras, números) feito para o Atendimento Educacional Especializado de alunos com deficiência visual, para o Dosvox. Esta pasta traz a **API** do sistema e o **Letras Únicas** como exemplo de jogo construído sobre ela.
+Sistema de jogos de reconstrução de dados (letras, palavras, números) feito para o Atendimento Educacional Especializado de alunos com deficiência visual, para o Dosvox. Este repositório traz a **API** do sistema e o **Letras Únicos** (com o seu Tema Livre) como exemplo de jogo construído sobre ela.
 
 ## A ideia
 
@@ -12,33 +12,39 @@ Todo jogo do sistema se apoia em cinco peças, que a API oferece: **Tema**, **Pa
 | --- | --- |
 | `API.py` | Tema, Jogo (partida), Rodada, Perfil, Save e funções de apoio |
 | `menus.py` | A tela de duas listas (partes e formados), busca incremental, menu interativo (F9) |
+| `menu.py` | Menu simples, de uma lista |
 | `ranking.py` | Ranking por jogador e tema |
-| `carrega_letras.py` | Letras Únicas: tema, partida e rodada |
-| `letras.py` | Letras Únicas: o fluxo do jogo |
+| `sv.py` | Camada de interface no estilo do Scriptvox (`escreve`, `le`, `fala`, `toca`, `mensagem`) sobre o dvcs. Os jogos falam só com ela |
+| `som.py` | Toca arquivos de som (MCI), usado pelo `sv.toca` |
+| `teste_sv.py` | Teste interativo da camada `sv` |
+| `carrega_letras.py` | Letras Únicos: tema, partida e rodada |
+| `letras.py` | Letras Únicos: o fluxo do jogo |
 | `livre.py` | Tema Livre do Letras (usa o dicionário) |
 | `dvdic.py` | Leitura do dicionário do Dosvox |
-| `letras_exemplo.py` | Lançador do Letras sozinho: mostra como montar um jogo sobre a API (opções, perfil, ranking, `jogar`) e serve de modelo para outros jogos |
-| `letras.pal` | Exemplo de arquivo de temas (`*Nome do tema` e os itens separados por vírgula) |
+| `partes_unicas.py` | Lançador do sistema: mostra como montar um jogo sobre a API (opções, perfil, ranking, `jogar`) e serve de modelo para outros jogos |
+| `dvcs.py`, `_dvcs.pyd` | Biblioteca dvcs (interface do Dosvox em Python, de Thiago Seus), incluída aqui para o programa rodar |
+| `dic/` | `diciona.dic`, `diciona.suf` e `diciona.exc`, do dicionário do Dosvox |
 
 ## Para rodar
 
-- Python 3 no Windows, com a biblioteca **dvcs** (interface do Dosvox em Python, de Thiago Seus), que **não** está incluída aqui.
-- O Tema Livre usa o dicionário do Dosvox (`diciona.dic`, `.suf`, `.exc`), que também **não** está incluído; coloque os arquivos na pasta `dic`, ao lado dos programas.
-- Depois: `python letras_exemplo.py`
+- **Windows**, com **Python 3 de 32 bits**: o `_dvcs.pyd` é de 32 bits e não carrega em um Python de 64 bits.
+- A biblioteca **dvcs** já está na pasta (`dvcs.py` e `_dvcs.pyd`); deixe-os ao lado dos programas.
+- O Tema Livre lê o dicionário em `dic/`. Mantenha a pasta `dic` ao lado dos programas.
+- Os sons ficam em uma pasta `som`, que não faz parte do repositório. Sem ela o jogo funciona, mas sem os efeitos sonoros.
 
 ## Criando outros jogos
 
-A API foi pensada para isso: um jogo novo herda de `Tema`, `Jogo` e `Rodada`, define as suas regras de verificação e deixa a leitura de temas, os menus, o perfil, o save e o ranking por conta da API. Veja `carrega_letras.py` e `letras.py` como exemplo completo, e `letras_exemplo.py` para o ponto de entrada. Os jogos que você criar sobre estes módulos podem ter a licença que você quiser.
+A API foi pensada para isso: um jogo novo herda de `Tema`, `Jogo` e `Rodada`, define as suas regras de verificação e deixa a leitura de temas, os menus, o perfil, o save e o ranking por conta da API. Veja `carrega_letras.py` e `letras.py` como exemplo completo e `partes_unicas.py` como ponto de entrada. Os jogos que você criar sobre estes módulos podem ter a licença que você quiser.
 
 ## O programa completo
 
-O Partes Únicos completo, com Números Únicos, Palavras Únicas e Monta Palavras, é distribuído compilado (quando publicado), com o manual do usuário. O código desses outros jogos não faz parte deste repositório.
+O Partes Únicos completo, com Números Únicos, Palavras Únicas e Monta Palavras, é distribuído compilado (quando publicado), com o manual do usuário. O código desses outros jogos não faz parte deste repositório, e alguns módulos auxiliares e ferramentas de desenvolvimento também não.
 
 ## Licença
 
-Os arquivos `.py` deste repositório são software livre, sob a **GNU Lesser General Public License, versão 3** (veja `COPYING.LESSER` e `COPYING`). Você pode usar estes módulos em programas com qualquer licença; alterações nos próprios módulos devem ser compartilhadas sob a mesma licença.
+Os arquivos `.py` deste repositório, exceto o `dvcs.py`, são software livre, sob a **GNU Lesser General Public License, versão 3** (veja `LICENSE`). Você pode usar estes módulos em programas com qualquer licença; alterações nos próprios módulos devem ser compartilhadas sob a mesma licença.
 
-A biblioteca dvcs e o dicionário do Dosvox têm donos e licenças próprios e não fazem parte deste repositório.
+A biblioteca dvcs (`dvcs.py` e `_dvcs.pyd`) e o dicionário do Dosvox (`dic/`) têm donos e licenças próprios, e são incluídos aqui só para o exemplo rodar.
 
 ## Autor
 
