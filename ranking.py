@@ -119,12 +119,12 @@ class Ranking:
             sv.popupMenuAdiciona("", linha)
         sv.popupMenuSeleciona()
 
-ARQUIVOS = {"n": "ranking.json", "p": "palavras.json", "l": "letras.json", "m": "monta.json"}  # ranking de cada jogo (no Letras, o Tema Livre e o criptograma entram no mesmo)
+ARQUIVOS = {"n": "ranking.json", "p": "palavras.json", "l": "letras.json", "m": "monta.json"}  # ranking de cada jogo (no Letras, o Tema Livre e o criptograma entram no mesmo; no Monta, o Tema Livre entra no monta.json)
 
 def escolhe_tema(meu_tema, qual):
-    """Define o tema da consulta: no Números, pela dificuldade e limite; no Letras, "Tema Livre" ou o menu de temas; nos demais, pelo menu de temas.
+    """Define o tema da consulta: no Números, pela dificuldade e limite; no Letras e no Monta, "Tema Livre" ou o menu de temas; nos demais, pelo menu de temas.
     Retorna o nome do tema, ou "" se o jogador cancelar ou o arquivo não existir."""
-    if qual == "l":
+    if qual in ("l", "m"):
         sv.escreve("Tecle l para o Tema Livre, ou outra tecla para os temas.")
         if sv.le(tecla=True).decode("latin-1").lower() == "l": return "Tema Livre"
     if qual == "n":

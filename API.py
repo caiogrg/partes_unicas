@@ -234,7 +234,9 @@ class Tema:
                         tema_atual = conteudo.lstrip("* ")
                         self.temas[tema_atual] = []
                         continue
-                    if ";" in conteudo:
+                    if "." in conteudo:
+                        self.temas[tema_atual] += [item.strip() for item in conteudo.split(".") if item.strip()]
+                    elif ";" in conteudo:
                         self.temas[tema_atual] += [item.strip() for item in conteudo.split(";") if item.strip()]
                     elif "," in conteudo:
                         self.temas[tema_atual] += [item.strip() for item in conteudo.split(",") if item.strip()]
@@ -242,6 +244,7 @@ class Tema:
         except FileNotFoundError:
                     raise FileNotFoundError(f"Não foi possível encontrar o arquivo {arquivo} para carregamento dos temas do jogo.")
         else:
+            for tema, itens in self.temas.items(): self.temas[tema] = list(dict.fromkeys(itens))  # item repetido no tema conta uma vez só (senão o save de um tema completo nunca bate com a base)
             if not self.escolhido: self.escolhido = self.escolhe()
 
 
