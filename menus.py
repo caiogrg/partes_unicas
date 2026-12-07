@@ -50,8 +50,8 @@ class Menu:
     def define(self, itens):
         """Usa a lista informada como os itens do menu, sem copiá-la: o que mudar nela aparece no menu."""
         self.itens = itens
+        self.idx = min(self.idx, len(itens) - 1) if itens else 0
         self.mede()
-
     def mede(self):
         """Recalcula o tamanho do maior item (a lista pode ter mudado)."""
         self.maior = max((len(str(i)) for i in self.itens), default=0)

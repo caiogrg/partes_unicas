@@ -8,7 +8,7 @@ descritos abaixo. A ideia é que, ao criar um novo jogo, baste criar um carrega_
 seguindo o mesmo contrato — sem precisar reinventar o carregamento de tema, o salvamento de
 progresso ou a checagem de vitória.
 """
-import sv, json, menus, os, ranking, sys, time
+import sv, json, menus, os, ranking, sys, time, re
 from datetime import datetime
 
 # Progressão no fácil: sobe de nível ao terminar a janela inteira da partida em poucas rodadas.
@@ -235,7 +235,7 @@ class Tema:
                         self.temas[tema_atual] = []
                         continue
                     if "." in conteudo:
-                        self.temas[tema_atual] += [item.strip() for item in conteudo.split(".") if item.strip()]
+                        self.temas[tema_atual] += [item.strip() for item in re.split(r"\.(?!\s*=)", conteudo) if item.strip()]
                     elif ";" in conteudo:
                         self.temas[tema_atual] += [item.strip() for item in conteudo.split(";") if item.strip()]
                     elif "," in conteudo:
