@@ -8,7 +8,7 @@ descritos abaixo. A ideia é que, ao criar um novo jogo, baste criar um carrega_
 seguindo o mesmo contrato — sem precisar reinventar o carregamento de tema, o salvamento de
 progresso ou a checagem de vitória.
 """
-import sv, json, menus, os, ranking, sys, time, re
+import sv, json, menus, os, ranking, re, sys, time
 from datetime import datetime
 
 # Progressão no fácil: sobe de nível ao terminar a janela inteira da partida em poucas rodadas.
@@ -235,7 +235,7 @@ class Tema:
                         self.temas[tema_atual] = []
                         continue
                     if "." in conteudo:
-                        self.temas[tema_atual] += [item.strip() for item in re.split(r"\.(?!\s*=)", conteudo) if item.strip()]
+                        self.temas[tema_atual] += [item.strip() for item in re.split(r"\.(?!\s*=)", conteudo) if item.strip()]  # o ponto de "Frase. = chave" fica na frase
                     elif ";" in conteudo:
                         self.temas[tema_atual] += [item.strip() for item in conteudo.split(";") if item.strip()]
                     elif "," in conteudo:
@@ -488,20 +488,21 @@ class Perfil(dict):
         if self.NOME_RODADA and not 0 <= max_rodada <= self.MAX_RODADA: return None, f"{self.NOME_RODADA} deve ir de 0 a {self.MAX_RODADA}."
         return {"dificuldade": dificuldade, "nivel": nivel, **({"max_rodada": max_rodada} if self.NOME_RODADA else {})}, ""
     def edita(self, jogo):
-        """Deixa o jogador alterar o perfil do jogo até digitar valores válidos (grava) ou teclar ESC (descarta)."""
-        dados = self[jogo]
+        """Abre o formulário do perfil. O formulário só sai com ESC, e o ESC devolve o que foi digitado: valores válidos são gravados;
+        inválidos voltam ao formulário, com o erro dito, a não ser que o jogador prefira descartar."""
+        dados = campos = self[jogo]
         while True:
-            self._formulario(dados)
-            respostas, tecla = sv.formEdita(True)
-            if tecla == sv.ESC: return
+            self._formulario(campos)
+            respostas, _ = sv.formEdita(True)
             novos, erro = self._valida(respostas)
-            if erro:
-                sv.escreve(erro)
-                continue
-            self[jogo] = {**dados, **novos}  # o que o formulário não mostra fica como estava
-            self.salva()
-            sv.escreve("Perfil salvo.")
-            return
+            if not erro:
+                if all(dados.get(chave) == valor for chave, valor in novos.items()): return sv.escreve("Perfil sem alterações.")
+                self[jogo] = {**dados, **novos}  # o que o formulário não mostra fica como estava
+                self.salva()
+                return sv.escreve("Perfil salvo.")
+            sv.escreve(f"{erro} Tecle Enter para corrigir ou ESC para descartar.")
+            if sv.le(tecla=True) == sv.ESC: return sv.escreve("Alteração descartada.")
+            campos = {"dificuldade": respostas["Dificuldade"], "nivel": respostas[self.NOME_NIVEL], "max_rodada": respostas.get(self.NOME_RODADA, 0)}  # volta com o que foi digitado
     def consulta(self, jogo):
         """Mostra o perfil do jogador no jogo (dificuldade, nível, rodada máxima) e, com a tecla e, permite alterá-lo."""
         if not self.get(jogo): return sv.escreve("Você ainda não tem perfil neste jogo. Ele nasce quando você escolhe a dificuldade e o nível.")
