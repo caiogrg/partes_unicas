@@ -326,11 +326,33 @@ class Jogo:
         except json.JSONDecodeError:
             raise ValueError(f"Erro ao ler o arquivo {self.jogador}.json. O arquivo pode estar corrompido.")
         self.dados = self.jogos.get(self.tema.escolhido) if self.jogos else None
+        if self.dados and self._tem_progresso() and not self._continua(jogo): self.dados = None  # recomeçar: o save do tema foi apagado
         if self.dados:
             self.inicio = self.dados.get("inicio", 0)
             if "formados" in self.dados and sorted(self.dados["formados"]) != sorted(self.tema.base): self.formados = self.dados["formados"]
             self.cursor = self.inicio
         return self
+
+    # --- continuar ou recomeçar ---
+    def _tem_progresso(self):
+        """O save do tema traz algo a restaurar: frases/palavras formadas que ainda não fecham o tema, ou uma janela já avançada."""
+        formados = self.dados.get("formados", [])
+        return self.dados.get("inicio", 0) > 0 or (bool(formados) and sorted(formados) != sorted(self.tema.base))
+
+    def _continua(self, jogo):
+        """Pergunta se o jogador continua de onde parou (S) ou recomeça o tema do zero (N); só N apaga o save do tema. ESC continua, sem apagar nada."""
+        sv.mensagem(som="continua_save", texto="Você já tem progresso neste tema. Tecle S para continuar de onde parou, ou N para recomeçar do zero.")
+        while True:
+            tecla = sv.le(tecla=True)
+            if tecla == sv.ESC: return True
+            resposta = tecla.decode("latin-1").lower()
+            if resposta == "s": return True
+            if resposta == "n": break
+            sv.mensagem(som="s_ou_n", texto="Tecle S ou N.")
+        self.jogos.pop(self.tema.escolhido, None)
+        with open(f"{os.path.join(jogo, self.jogador)}.json", "w", encoding="utf-8") as f:
+            json.dump(self.jogos, f, indent=4, ensure_ascii=False)
+        return False
 
     def salva(self, jogo):
         """Salva o estado atual da partida em "<jogador>.json".
