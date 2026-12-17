@@ -45,13 +45,12 @@ def jogar(tema, nome):
     """Inicia o jogo com o tema e nome do jogador especificados, gerenciando o laço
     principal (rodada a rodada) e a interação com o usuário.
     """
-    sv.toca("abre_letras")
-    sv.mensagem(som="quebra_cabeca", texto="Quebra-cabeça de letras únicas: a forca da escassez inteligente")
     if tema.livre: return livre.jogar(tema, nome)
     avanca_fase = False  # Se True, avança a dificuldade/nivel do tema no fim da seção.
+    reinicios = 0  # difícil: rodadas refeitas por sobra de letras; contam como rodadas gastas na eficiência
     p_escolhido = None  # a letra escolhida nas partes, à espera da palavra
     partida = Jogo(nome, tema).carrega(jogo="letras")
-    sv.mensagem(som="escreva_palavras", texto="Escreva as palavras do tema com as letras disponíveis.")
+    sv.escreve("Escreva as palavras do tema com as letras disponíveis.")
     progresso = Rodada(partida).carrega().inicia()
     interface = Menus(progresso)
     partida.iniciar()
@@ -63,7 +62,7 @@ def jogar(tema, nome):
         if tema.cripto: menu(progresso.tabela(), "Veja o número representado por cada letra e tecle Enter")
         if tema.dificuldade in ["m", "d"]:
             limite_letras = progresso.limite_letras
-            if tema.nivel > 1: sv.escreve(f"{limite_letras} letras por palavra")
+            if tema.nivel > 1 or tema.dificuldade == "d": sv.escreve(f"{limite_letras} letras por palavra")
             else: 
                 if progresso.atual == 1: sv.escreve("Use letras em todas as palavras da rodada.")
 
@@ -79,7 +78,7 @@ def jogar(tema, nome):
                 interface = Menus(progresso)  # menu e letras como no início da rodada
                 p_escolhido = None
                 continue
-            if tecla == b" ": interface.mensagem(f"{len(progresso.letras)} letras para {progresso.quantas_palavras} palavras." + (f" {progresso.limite_letras} letras por palavra." if tema.dificuldade in ["m", "d"] and tema.nivel > 1 else ""))
+            if tecla == b" ": interface.mensagem(f"{len(progresso.letras)} letras para {progresso.quantas_palavras} palavras." + (f" {progresso.limite_letras} letras por palavra." if tema.dificuldade in ["m", "d"] and tema.nivel > 1 or tema.dificuldade == "d" else ""))
 
             # Funções interativas para mostrar informações sobre a palavra selecionada
             if tecla == sv.F2: # permite explorar a palavra selecionada, letra por letra com as setas.
@@ -105,7 +104,7 @@ def jogar(tema, nome):
                     idx = interface.idx_f
                     interface.mensagem("Palavra reposta, letras devolvidas!" if progresso.repoe(idx) else "A palavra ainda está como no início da rodada.")
                     interface = Menus(progresso)
-                    interface.foco, interface.idx_f = "formados", min(idx, len(progresso.palavras) - 1)
+                    interface.foco = "partes"
                 continue
 
             # Verifica se a palavra selecionada é formada com as letras disponíveis
@@ -129,13 +128,16 @@ def jogar(tema, nome):
             sobra = progresso.letras - progresso.letras_uteis()
             interface.mensagem(f"sobra {len(sobra)} e letras {len(progresso.letras)}")
             if sobra == progresso.letras: break  # Se não houver letras úteis, encerra a rodada
-            interface = Menus(progresso)  # Atualiza o menu a cada rodada, com o lote e palavras da vez.
+            idx_f = interface.idx_f  # o cursor das palavras continua onde estava
+            interface = Menus(progresso)  # Atualiza o menu a cada jogada, com as palavras da vez.
+            interface.idx_f = min(idx_f, len(progresso.palavras) - 1)
         # Fim da rodada
         excesso = len(progresso.letras) > progresso.sobra_minima + TOLERANCIA  # sobrou mais do que o inevitável (+ tolerância)
         sobrou = set()
         if tema.dificuldade == "d" and excesso and progresso.letras:  # difícil: a rodada recomeça, com as palavras como estavam no início dela
             interface.mensagem("Sobrou muitas letras. Vai ter que jogar esta rodada novamente!")
             progresso.desfaz()
+            reinicios += 1
             continue
         elif tema.dificuldade == "m": 
             if excesso: interface.mensagem("Cuidado com as sobras!")
@@ -153,8 +155,9 @@ def jogar(tema, nome):
         if sobrou: progresso.inicia().acrescenta()  # médio/difícil: letras sem uso na rodada anterior liberam a próxima palavra
                 
     # Fim da sessão
-    if tema.dificuldade == "d": avanca_fase = janela_eficiente(partida, progresso.atual - 1)  # antes de partida.inicio avançar: a janela é a que acabou de ser jogada
-    if partida.limite < len(tema.base):
+    if tema.dificuldade == "d": avanca_fase = janela_eficiente(partida, progresso.atual - 1 + reinicios)  # antes de partida.inicio avançar: a janela é a que acabou de ser jogada
+    concluido = partida.limite >= len(tema.base)
+    if not concluido:
         partida.inicio = partida.limite  # Avança para o fim da janela concluída (não para proxima: o lote pode ter passado do limite).
     else: partida.inicio = 0  # Reinicia o início da próxima partida do tema, se todas as palavras já foram jogadas.
     (partida.jogos or {}).get(tema.escolhido, {}).pop("rodada_atual", None)  # a próxima janela recomeça na rodada 1
@@ -169,4 +172,4 @@ def jogar(tema, nome):
             else: tema.dificuldade = "d"; tema.nivel = 1
         elif tema.dificuldade == "d": tema.nivel += 1
     erros = sum(partida.erros.values())
-    API.fim_de_sessao(interface, "letras", partida.letras_total, progride=not zerou, ranking_path="letras.json", aviso=f"Você cometeu {erros} erro{'s' if erros != 1 else ''}." if erros else "Sem nenhum erro!")
+    API.fim_de_sessao(interface, "letras", partida.letras_total, progride=not zerou, ranking_path="letras.json", tema_concluido=concluido, livre=livre.jogar, aviso=f"Você cometeu {erros} erro{'s' if erros != 1 else ''}." if erros else "Sem nenhum erro!")

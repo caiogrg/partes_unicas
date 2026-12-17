@@ -4,7 +4,7 @@ from copy import deepcopy
 from collections import Counter
 
 MAX_LETRAS = 20  # teto de letras (partes) por rodada
-POUCAS_PALAVRAS = 10  # "faltam poucas palavras": a janela da partida ou o tema está acabando
+POUCAS_PALAVRAS = API.POUCAS_PARTES  # "faltam poucas palavras": a janela da partida ou o tema está acabando
 
 
 def desacentuar(texto):
@@ -24,6 +24,12 @@ class Palavra:
     def formacao(self):
         """Retorna a palavra em formação como uma string."""
         return ''.join(self.palavra_em_formacao)
+    @property
+    def exibida(self):
+        """O que o menu mostra (como no Letras em SV): a dica (sem chave, a própria palavra); depois da 1ª letra, a dica seguida da formação; da 2ª letra em diante (ou completa), só a formação."""
+        colocadas = len(self.letras_unicas) - len(self.letras_faltantes)
+        if colocadas >= 2 or self.completa: return self.formacao
+        return f"{self.dica} - {self.formacao}" if colocadas else self.dica
     @property
     def iniciada(self):
         """Indica se a palavra já teve alguma letra revelada."""
@@ -140,6 +146,7 @@ class Tema(API.Tema):
         self.cripto = True
         sv.mensagem(som="criptograma", texto="Criptograma.")
         return super().dif()
+    
     def do_perfil(self, dados):
         """O perfil lembra se o jogador joga o criptograma."""
         self.cripto = bool(dados.get("cripto"))
@@ -315,7 +322,7 @@ class Rodada(API.Rodada):
         if atual.completa and atual.palavra_completa in self.partida.formados: self.partida.formados.remove(atual.palavra_completa)
         self.partida.palavras[original.posicao] = deepcopy(original)
         self.palavras[indice] = deepcopy(original)
-        self.formados[indice] = original.formacao if original.iniciada else original.dica
+        self.formados[indice] = original.exibida
         return True
 
     def desfaz(self):
@@ -374,7 +381,7 @@ class Rodada(API.Rodada):
     def _entra(self, palavra):
         """Coloca uma cópia da palavra em jogo e a sua exibição no menu (dica, ou o que já foi formado)."""
         self.palavras.append(deepcopy(palavra))
-        self.formados.append(palavra.formacao if palavra.iniciada else palavra.dica)  # com letra revelada, mostra a formação atual; senão, a dica
+        self.formados.append(palavra.exibida)  # a dica, até a segunda letra; depois a formação atual
 
     def _carrega_palavras(self):
         """Carrega o lote de palavras e letras únicas, respeitando o limite máximo de letras."""
@@ -425,7 +432,7 @@ class Rodada(API.Rodada):
         if palavra_selecionada.aplicar_letra(letra_selecionada):
             palavra_formada = palavra_selecionada.formacao
             info = palavra_formada
-            self.formados[idx_f] = palavra_formada  # Atualiza a palavra formada na lista de formados
+            self.formados[idx_f] = palavra_selecionada.exibida  # Atualiza o que o menu mostra (a dica, até a segunda letra)
             if len(self.letras_inicial) > 1: self.letras.discard(letra_selecionada)  # Remove a letra selecionada das partes disponíveis
             self.partida.palavras[palavra_selecionada.posicao] = palavra_selecionada  # Atualiza a palavra na lista de palavras da partida
             if palavra_selecionada.completa:

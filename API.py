@@ -13,6 +13,7 @@ from datetime import datetime
 
 # Progressão no fácil: sobe de nível ao terminar a janela inteira da partida em poucas rodadas.
 RODADAS_PARA_SUBIR = {1: 1, 2: 1, 3: 2}  # nível -> máximo de rodadas jogadas na sessão
+POUCAS_PARTES = 10  # "faltam poucas partes" (palavras, frases): a janela da partida ou o tema está acabando, e o jogo vai até o fim de uma vez
 JANELA_MAXIMA = 20  # a janela exigida é nivel * 10, mas nunca mais que isso (o F3 sobe com 20)
 
 def dir_troca():
@@ -38,6 +39,17 @@ def menu_ajuda():
     sv.escreve("Aperte enter.")
     sv.le(tecla=True)
 
+
+FIM_DE_FRASE = re.compile(r"[.!?]+[\"”’')»]*(?=\s|$)(?!\s*[=:])")  # . ! ? (com aspas ou parêntese colados) seguidos de espaço ou fim de linha; "Frase. = chave" não corta antes do "="
+def frases_da_linha(conteudo):
+    """Divide a linha em frases, cada uma COM a pontuação final: "Meu amo, o sol! O sol!" vira ["Meu amo, o sol!", "O sol!"]. O resto sem pontuação final é a última frase."""
+    itens, inicio = [], 0
+    for fim in FIM_DE_FRASE.finditer(conteudo):
+        if conteudo[inicio:fim.start()].strip().isdigit(): continue  # "1. Misture": o ponto do passo numerado não fecha frase
+        itens.append(conteudo[inicio:fim.end()])
+        inicio = fim.end()
+    itens.append(conteudo[inicio:])
+    return [item.strip() for item in itens if item.strip()]
 
 class Tema:
     """Representa o TEMA escolhido: o conteúdo bruto (vindo de um arquivo .pal) e as regras
@@ -71,6 +83,9 @@ class Tema:
             o jogo termina. Em Números Únicos, cada item é um número-alvo; em Palavras Únicas,
             cada item é uma string "chave: frase completa".
     """
+    mantem_pontuacao = False  # True: ponto, exclamação e interrogação separam itens e ficam na frase (Palavras Únicas); False: o ponto só separa e some (Letras, Monta)
+    aceita_repetidas = False  # True: o mesmo item pode aparecer mais de uma vez no tema (refrão de poema); False: item repetido conta uma vez só
+
     def __init__(self, escolhido=""):
         self.dificuldade = None  # "f", "m" ou "d" — ver dif(). Cada jogo interpreta como quiser.
         self.nivel = None  # Limite numérico livre — significado depende do jogo (ver acima).
@@ -234,17 +249,20 @@ class Tema:
                         tema_atual = conteudo.lstrip("* ")
                         self.temas[tema_atual] = []
                         continue
-                    if "." in conteudo:
+                    if self.mantem_pontuacao and FIM_DE_FRASE.search(conteudo):
+                        self.temas[tema_atual] += frases_da_linha(conteudo)  # . ! ? separam antes de ; e , e ficam na frase
+                    elif not self.mantem_pontuacao and "." in conteudo:
                         self.temas[tema_atual] += [item.strip() for item in re.split(r"\.(?!\s*=)", conteudo) if item.strip()]  # o ponto de "Frase. = chave" fica na frase
                     elif ";" in conteudo:
                         self.temas[tema_atual] += [item.strip() for item in conteudo.split(";") if item.strip()]
-                    elif "," in conteudo:
+                    elif "," in conteudo and (not self.mantem_pontuacao or "=" in conteudo):  # com pontuação mantida, vírgula só separa pares "a=1, b=2" (verso "Voa, fumaça" fica inteiro)
                         self.temas[tema_atual] += [item.strip() for item in conteudo.split(",") if item.strip()]
                     else: self.temas[tema_atual].append(conteudo)
         except FileNotFoundError:
                     raise FileNotFoundError(f"Não foi possível encontrar o arquivo {arquivo} para carregamento dos temas do jogo.")
         else:
-            for tema, itens in self.temas.items(): self.temas[tema] = list(dict.fromkeys(itens))  # item repetido no tema conta uma vez só (senão o save de um tema completo nunca bate com a base)
+            if not self.aceita_repetidas:
+                for tema, itens in self.temas.items(): self.temas[tema] = list(dict.fromkeys(itens))  # item repetido no tema conta uma vez só (senão o save de um tema completo nunca bate com a base)
             if not self.escolhido: self.escolhido = self.escolhe()
 
 
@@ -577,7 +595,7 @@ def salva_perfil(jogador, perfil):
     """Compatibilidade: grava o perfil. O Perfil já sabe o seu arquivo, então basta perfil.salva()."""
     perfil.salva()
 
-def fim_de_sessao(interface, jogo, divisor, progride=True, ranking_path="ranking.json", aviso="", registra=True, reinicia_max=False):
+def fim_de_sessao(interface, jogo, divisor, progride=True, ranking_path="ranking.json", aviso="", registra=True, reinicia_max=False, tema_concluido=False, livre=None, subiu=False):
     """Fecha uma sessão vencida: progressão de dificuldade/nível (se `progride`), perfil, tempo,
     aplauso, mensagens e ranking. É o trecho que era repetido no fim de cada jogo.
 
@@ -596,7 +614,10 @@ def fim_de_sessao(interface, jogo, divisor, progride=True, ranking_path="ranking
         ranking_path: arquivo do ranking (o padrão, "ranking.json", é o do Números Únicos).
         aviso: mensagem do próprio jogo sobre o perfil (o Números, que cuida da sua progressão), dita depois do aplauso.
         registra: False numa partida que não vale para o ranking (o tema livre, quando as letras formam mais de uma palavra).
+        tema_concluido: True se esta sessão fechou o tema (a janela chegou ao fim dele e a próxima partida recomeça do início): o jogo diz "Tema concluído!".
         reinicia_max: True se o max_rodada do perfil volta a 0 ao mudar de dificuldade (o Palavras: a progressão do teto de partes recomeça no médio e no difícil).
+        livre: a função jogar do modo livre do jogo (livre.jogar, monta_livre.jogar), para os jogos que o têm: se a sessão fez o perfil avançar, o jogador é convidado a um jogo livre no fim.
+        subiu: True se o próprio jogo avançou o perfil (o Monta); o avanço feito aqui, ou mudando o tema antes da chamada (o Letras), já é percebido sozinho.
     """
     partida = interface.progresso.partida
     tema = partida.tema
@@ -623,9 +644,11 @@ def fim_de_sessao(interface, jogo, divisor, progride=True, ranking_path="ranking
         interface.mensagem(f"Parabéns, você passou para a dificuldade {nomes[tema.dificuldade]}!")
     elif tema.nivel != nivel_antes:
         interface.mensagem(f"Parabéns, você passou para o nível {tema.nivel}!")
+    if tema_concluido: interface.mensagem("Tema concluído!")
     if aviso: interface.mensagem(aviso)
     interface.mensagem(f"Parabéns {partida.jogador}! Você completou o jogo em {partida.tempo_total} segundos!")
     if not registra: return
+    avancou = subiu or (tema.dificuldade, tema.nivel) != (dificuldade_antes, nivel_antes)
     records = ranking.Ranking(partida, path=ranking_path)
     if records.record:
         sv.escreve("Parabéns! Você bateu o seu recorde! Quer ver o ranking?")
@@ -633,3 +656,17 @@ def fim_de_sessao(interface, jogo, divisor, progride=True, ranking_path="ranking
         sv.escreve("Que pena! Você não bateu o seu recorde. Quer ver o ranking mesmo assim?")
     if sv.le(tecla=True).decode().lower() == "s":
         records.exibe_ranking()
+    if livre and avancou: convida_livre(tema, livre, dificuldade_antes, nivel_antes)
+
+# --- jogo livre antes de avançar ---
+def convida_livre(tema, jogar_livre, dificuldade, nivel):
+    """Depois de uma sessão que faz o perfil avançar, oferece um jogo livre no nível que acabou de ser completado (S ou N; outra tecla ou ESC seguem sem jogar).
+    O jogo livre não lê nem grava o perfil: o avanço já está salvo e vale na próxima partida."""
+    sv.mensagem(som="convida_livre", texto="Você completou esta etapa. Tecle S para um jogo livre antes de avançar, ou outra tecla para seguir.")
+    if sv.le(tecla=True).decode("latin-1").lower() != "s": return
+    livre = type(tema)()
+    livre.livre = True
+    livre.carrega()
+    livre.jogador, livre.jogo, livre.dificuldade, livre.nivel = tema.jogador, tema.jogo, dificuldade, nivel
+    livre.cripto = getattr(tema, "cripto", False)
+    jogar_livre(livre, tema.jogador)
